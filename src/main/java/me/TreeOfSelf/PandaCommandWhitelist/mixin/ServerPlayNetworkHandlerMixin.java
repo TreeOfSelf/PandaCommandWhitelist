@@ -56,7 +56,7 @@ public abstract class ServerPlayNetworkHandlerMixin {
 		}
 
 		String[] commandParts = fullCommand.split(" ");
-		List<String> whitelistedCommands = CommandWhiteListConfig.getWhitelistedCommands();
+		List<String> whitelistedCommands = CommandWhiteListConfig.getCommandsFor(player.createCommandSourceStack());
 
 		for (String whitelistedCommand : whitelistedCommands) {
 			if (whitelistedCommand == null || whitelistedCommand.trim().isEmpty()) {

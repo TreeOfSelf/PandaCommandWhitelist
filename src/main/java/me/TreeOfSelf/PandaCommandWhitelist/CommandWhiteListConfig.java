@@ -1,5 +1,7 @@
 package me.TreeOfSelf.PandaCommandWhitelist;
 
+import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.minecraft.commands.SharedSuggestionProvider;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -19,14 +21,18 @@ public class CommandWhiteListConfig {
     private static final String DEFAULT_BLOCKED_MESSAGE = "That command is blocked or doesn't exist.";
     
     private static List<String> whitelistedCommands;
+    private static Map<String, List<String>> permissionCommands = Map.of();
     private static String blockedMessage;
 
     public static class Config {
         public List<String> commands;
+        // Permission node -> extra commands for players that have it, e.g. "pandacolors.namecolor": ["namecolor *"]
+        public Map<String, List<String>> permissions;
         public String blockedMessage;
         
         public Config() {
             this.commands = new ArrayList<>(DEFAULT_COMMANDS);
+            this.permissions = new LinkedHashMap<>();
             this.blockedMessage = DEFAULT_BLOCKED_MESSAGE;
         }
     }
@@ -79,18 +85,17 @@ public class CommandWhiteListConfig {
                 }
             }
 
-            whitelistedCommands = new ArrayList<>();
-            List<String> loadedCommands = config.commands != null ? config.commands : DEFAULT_COMMANDS;
-
-            for (String cmd : loadedCommands) {
-                if (cmd != null && !cmd.trim().isEmpty()) {
-                    whitelistedCommands.add(cmd);
-                    if (cmd.endsWith(" *")) {
-                        String commandWithoutWildcard = cmd.substring(0, cmd.length() - 2).trim();
-                        whitelistedCommands.add(commandWithoutWildcard);
-                    }
-                }
+            whitelistedCommands = expand(config.commands != null ? config.commands : DEFAULT_COMMANDS);
+            Map<String, List<String>> perms = new LinkedHashMap<>();
+            if (config.permissions != null) {
+                config.permissions.forEach((node, commands) -> {
+                    if (node != null && !node.isBlank() && commands != null) perms.put(node.strip(), expand(commands));
+                });
+            } else {
+                config.permissions = new LinkedHashMap<>();
+                needsConversion = true;
             }
+            permissionCommands = perms;
 
             blockedMessage = config.blockedMessage != null ? config.blockedMessage : DEFAULT_BLOCKED_MESSAGE;
 
@@ -105,6 +110,18 @@ public class CommandWhiteListConfig {
         }
     }
 
+    // "x *" also allows plain "x"
+    private static List<String> expand(List<String> commands) {
+        List<String> out = new ArrayList<>();
+        for (String cmd : commands) {
+            if (cmd != null && !cmd.trim().isEmpty()) {
+                out.add(cmd);
+                if (cmd.endsWith(" *")) out.add(cmd.substring(0, cmd.length() - 2).trim());
+            }
+        }
+        return out;
+    }
+
     private static void saveConfig(File configFile, Config config) {
         try {
             FileWriter writer = new FileWriter(configFile);
@@ -117,6 +134,21 @@ public class CommandWhiteListConfig {
 
     public static List<String> getWhitelistedCommands() {
         return whitelistedCommands != null ? whitelistedCommands : new ArrayList<>(DEFAULT_COMMANDS);
+    }
+
+    // The whitelist plus the commands of every permission node the source has
+    public static List<String> getCommandsFor(SharedSuggestionProvider source) {
+        List<String> base = getWhitelistedCommands();
+        if (permissionCommands.isEmpty()) return base;
+        List<String> out = new ArrayList<>(base);
+        permissionCommands.forEach((node, commands) -> {
+            if (Permissions.check(source, node)) out.addAll(commands);
+        });
+        return out;
+    }
+
+    public static Set<String> getPermissionNodes() {
+        return permissionCommands.keySet();
     }
 
     public static String getBlockedMessage() {

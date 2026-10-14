@@ -66,7 +66,7 @@ public class CommandManagerMixin {
 		}
 
 		String fullPath = String.join(" ", pathParts);
-		List<String> allowedCommands = CommandWhiteListConfig.getWhitelistedCommands();
+		List<String> allowedCommands = CommandWhiteListConfig.getCommandsFor(stack);
 
 		for (String whitelisted : allowedCommands) {
 			if (whitelisted.equals(fullPath)) {
