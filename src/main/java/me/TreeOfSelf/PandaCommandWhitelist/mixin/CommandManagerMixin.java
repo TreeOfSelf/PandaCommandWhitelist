@@ -4,7 +4,8 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.TreeOfSelf.PandaCommandWhitelist.CommandWhiteListConfig;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.*;
 
-@Mixin(Commands.class)
+@Mixin(SuggestionBox.class)
 public class CommandManagerMixin {
 
 	@Unique
@@ -46,9 +47,11 @@ public class CommandManagerMixin {
 			return false;
 		}
 
-		if (!(source instanceof CommandSourceStack stack)) {
+		// Sent to a player: their command tree is filtered through their suggestion context
+		if (!(source instanceof ServerPlayerSuggestionContext context)) {
 			return true;
 		}
+		CommandSourceStack stack = ((ServerPlayerSuggestionContextAccessor) context).pcw$player().createCommandSourceStack();
 
 		if (stack.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS))) {
 			return true;

@@ -1,5 +1,6 @@
 package me.TreeOfSelf.PandaCommandWhitelist;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -36,7 +37,7 @@ public class PandaCommandWhitelist implements ModInitializer {
 	private void registerCommands() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
 			dispatcher.register(Commands.literal("pcw")
-				.requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.literal("reload")
 					.executes(context -> {
 						CommandWhiteListConfig.reload();

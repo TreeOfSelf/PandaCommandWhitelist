@@ -1,7 +1,7 @@
 package me.TreeOfSelf.PandaCommandWhitelist;
 
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.CommandSourceStack;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -137,7 +137,7 @@ public class CommandWhiteListConfig {
     }
 
     // The whitelist plus the commands of every permission node the source has
-    public static List<String> getCommandsFor(SharedSuggestionProvider source) {
+    public static List<String> getCommandsFor(CommandSourceStack source) {
         List<String> base = getWhitelistedCommands();
         if (permissionCommands.isEmpty()) return base;
         List<String> out = new ArrayList<>(base);
